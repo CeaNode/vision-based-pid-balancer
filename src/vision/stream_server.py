@@ -1,13 +1,14 @@
 import logging
 import threading
 import time
-from typing import Optional
+from typing import Callable, Optional
 
+import numpy as np
 import simplejpeg
 from flask import Flask, Response
 from werkzeug.serving import make_server
 
-from src.core.frame_buffer import FrameBuffer
+from src.core.frame_buffer import Frame, FrameBuffer
 
 logger = logging.getLogger(__name__)
 
@@ -33,12 +34,14 @@ class StreamServer:
         port: int = 8000,
         fps: int = 15,
         jpeg_quality: int = 80,
+        overlay: Optional[Callable[[Frame], np.ndarray]] = None,
     ):
         self.frame_buffer = frame_buffer
         self.host = host
         self.port = port
         self.fps = fps
         self.jpeg_quality = jpeg_quality
+        self.overlay = overlay
 
         self._server = None
         self._thread: Optional[threading.Thread] = None
@@ -93,7 +96,7 @@ class StreamServer:
                 continue
             last_frame_id = frame.frame_id
 
-            jpeg = self._encode(frame.frame_id, frame.image)
+            jpeg = self._encode(frame)
             yield (
                 b"--FRAME\r\n"
                 b"Content-Type: image/jpeg\r\n"
@@ -109,11 +112,12 @@ class StreamServer:
             else:
                 next_time = time.monotonic()
 
-    def _encode(self, frame_id: int, frame) -> bytes:
+    def _encode(self, frame: Frame) -> bytes:
         with self._jpeg_lock:
-            if frame_id != self._jpeg_frame_id:
+            if frame.frame_id != self._jpeg_frame_id:
+                image = self.overlay(frame) if self.overlay is not None else frame.image
                 self._jpeg = simplejpeg.encode_jpeg(
-                    frame, quality=self.jpeg_quality, colorspace="BGR", fastdct=True
+                    image, quality=self.jpeg_quality, colorspace="BGR", fastdct=True
                 )
-                self._jpeg_frame_id = frame_id
+                self._jpeg_frame_id = frame.frame_id
             return self._jpeg
