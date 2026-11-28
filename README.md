@@ -32,7 +32,7 @@ source venv/bin/activate
 python -m src.main
 ```
 
-This starts the camera and the browser stream. Optional arguments:
+This starts the camera, ball detection and the browser stream. The stream shows a marker at the detected ball and the ball position (or "Ball not detected") in the top-left corner. Optional arguments:
 
 | Argument | Default | Description |
 |----------|---------|-------------|
@@ -43,6 +43,9 @@ This starts the camera and the browser stream. Optional arguments:
 | `--stream-fps` | `15` | Stream frames per second |
 | `--host` | `0.0.0.0` | Stream address |
 | `--no-stream` | – | Run without the browser stream |
+| `--no-overlay` | – | Stream the raw camera image without detection overlay |
+| `--vision-config` | `config/vision.yaml` | Vision config file |
+| `--profile` | from config | Ball color profile |
 
 Example: `python -m src.main --port 8080 --stream-fps 10`
 
@@ -93,5 +96,7 @@ src/
 ├── vision/stream_server.py # MJPEG stream of camera frames (Flask)
 ├── vision/ball_detector.py # BallDetector: HSV thresholding, contours, ball center
 ├── vision/vision_config.py # loading and validation of config/vision.yaml
+├── vision/vision_processor.py # runs BallDetector on every frame, publishes ball position
+├── vision/overlay.py       # draws ball marker and position panel on a frame copy
 └── control/                # PID control (planned)
 ```
