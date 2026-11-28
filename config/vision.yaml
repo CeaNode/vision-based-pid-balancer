@@ -1,0 +1,46 @@
+# Ball detection settings.
+# OpenCV HSV ranges: H 0-179, S 0-255, V 0-255.
+# Colors near red wrap around H = 0/179, so they need two ranges.
+
+active_profile: pink
+
+detection:
+  min_area: 300
+  max_area: 120000
+  blur_kernel: 5
+  morph_kernel: 5
+
+profiles:
+  pink:
+    hsv_ranges:
+      - lower: [140, 80, 80]
+        upper: [179, 255, 255]
+      - lower: [0, 80, 80]
+        upper: [5, 255, 255]
+
+  orange:
+    hsv_ranges:
+      - lower: [5, 120, 120]
+        upper: [22, 255, 255]
+
+  yellow:
+    hsv_ranges:
+      - lower: [22, 100, 100]
+        upper: [35, 255, 255]
+
+  green:
+    hsv_ranges:
+      - lower: [40, 80, 60]
+        upper: [85, 255, 255]
+
+  blue:
+    hsv_ranges:
+      - lower: [95, 120, 60]
+        upper: [130, 255, 255]
+
+  red:
+    hsv_ranges:
+      - lower: [0, 120, 80]
+        upper: [8, 255, 255]
+      - lower: [170, 120, 80]
+        upper: [179, 255, 255]
