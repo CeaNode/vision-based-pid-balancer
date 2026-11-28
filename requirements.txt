@@ -1,1 +1,4 @@
+# Python dependencies installed with pip.
+# picamera2 is a system package: sudo apt install python3-picamera2
 flask>=3.0
+pyyaml>=6.0

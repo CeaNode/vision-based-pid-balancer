@@ -4,6 +4,8 @@ from typing import Optional, Sequence, Tuple
 import cv2
 import numpy as np
 
+from src.vision.vision_config import VisionConfig, load_vision_config
+
 HsvRange = Tuple[Tuple[int, int, int], Tuple[int, int, int]]
 
 DEFAULT_HSV_RANGES: Sequence[HsvRange] = (
@@ -40,6 +42,20 @@ class BallDetector:
         self.max_area = max_area
         self.blur_kernel = blur_kernel
         self._morph = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (morph_kernel, morph_kernel))
+
+    @classmethod
+    def from_config(cls, config: VisionConfig) -> "BallDetector":
+        return cls(
+            hsv_ranges=[(r.lower, r.upper) for r in config.hsv_ranges],
+            min_area=config.min_area,
+            max_area=config.max_area,
+            blur_kernel=config.blur_kernel,
+            morph_kernel=config.morph_kernel,
+        )
+
+    @classmethod
+    def from_file(cls, path=None, profile: Optional[str] = None) -> "BallDetector":
+        return cls.from_config(load_vision_config(path, profile))
 
     def detect(self, image: np.ndarray) -> Optional[Tuple[float, float]]:
         detection = self.detect_details(image)

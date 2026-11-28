@@ -8,7 +8,7 @@ Live preview of the Raspberry Pi camera in a web browser on the local network.
 
 ```bash
 sudo apt update
-sudo apt install -y python3-picamera2
+sudo apt install -y python3-picamera2 python3-opencv
 ```
 
 This also installs `numpy` and `simplejpeg`, used for frames and JPEG encoding.
@@ -64,6 +64,24 @@ http://<pi-ip>:<port>
 
 For example `http://192.168.1.14:8000`. The raw MJPEG stream is available at `http://<pi-ip>:<port>/stream.mjpg`.
 
+### Ball detection settings
+
+Ball color and detection parameters are set in `config/vision.yaml` (no code changes needed):
+
+- `active_profile` – color profile used for detection (e.g. `pink`, `orange`, `green`)
+- `profiles.<name>.hsv_ranges` – one or more HSV ranges (`lower` / `upper` as `[H, S, V]`, H 0–179, S and V 0–255); colors near red need two ranges
+- `detection.min_area` / `detection.max_area` – accepted ball contour area in pixels
+
+The config is validated on load and errors point to the wrong entry.
+
+Live detection test (camera image with the detected ball marked):
+
+```bash
+python -m scripts.test_ball_detection
+python -m scripts.test_ball_detection --profile orange
+python -m scripts.test_ball_detection --mask
+```
+
 ### Project structure
 
 ```
@@ -73,5 +91,7 @@ src/
 ├── core/frame_buffer.py    # FrameBuffer: thread-safe sharing of the latest frame + metadata
 ├── hardware/camera.py      # Camera: Picamera2 setup, publishes frames to FrameBuffer
 ├── vision/stream_server.py # MJPEG stream of camera frames (Flask)
+├── vision/ball_detector.py # BallDetector: HSV thresholding, contours, ball center
+├── vision/vision_config.py # loading and validation of config/vision.yaml
 └── control/                # PID control (planned)
 ```
