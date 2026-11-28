@@ -16,7 +16,7 @@ env/
 .DS_Store
 Thumbs.db
 
-# Camera output
+# Camera output (test captures, recordings)
 captures/
 *.h264
 *.mp4
@@ -25,4 +25,3 @@ captures/
 # Logs and local config
 *.log
 .env
-

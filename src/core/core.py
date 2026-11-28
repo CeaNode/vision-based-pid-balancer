@@ -7,7 +7,6 @@ logger = logging.getLogger(__name__)
 
 
 class Component(Protocol):
-
     name: str
 
     def start(self) -> None: ...
@@ -16,7 +15,6 @@ class Component(Protocol):
 
 
 class Core:
-
     def __init__(self):
         self._components: List[Component] = []
         self._started: List[Component] = []
@@ -37,7 +35,6 @@ class Core:
 
     def stop(self) -> None:
         self._stop_event.set()
-
 
     def _start_all(self) -> None:
         for component in self._components:

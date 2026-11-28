@@ -2,8 +2,9 @@ import argparse
 import logging
 
 from src.core.core import Core
+from src.core.frame_buffer import FrameBuffer
 from src.hardware.camera import Camera
-from src.streaming.stream_server import StreamServer
+from src.vision.stream_server import StreamServer
 
 
 def parse_args() -> argparse.Namespace:
@@ -23,12 +24,13 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("werkzeug").setLevel(logging.WARNING)
 
+    frame_buffer = FrameBuffer()
     core = Core()
-    camera = Camera(width=args.width, height=args.height, fps=args.fps)
-    core.add(camera)
+    core.add(frame_buffer)
+    core.add(Camera(frame_buffer, width=args.width, height=args.height, fps=args.fps))
 
     if not args.no_stream:
-        core.add(StreamServer(camera, host=args.host, port=args.port, fps=args.stream_fps))
+        core.add(StreamServer(frame_buffer, host=args.host, port=args.port, fps=args.stream_fps))
 
     core.run()
 

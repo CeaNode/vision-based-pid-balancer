@@ -11,6 +11,8 @@ sudo apt update
 sudo apt install -y python3-picamera2
 ```
 
+This also installs `numpy` and `simplejpeg`, used for frames and JPEG encoding.
+
 ### 2. Python environment
 
 Create a virtual environment with `--system-site-packages`, so it can see the apt-installed `picamera2`, and install the Python dependencies:
@@ -21,26 +23,30 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 3. Run the stream
+### 3. Run the application
+
+From the repository root:
 
 ```bash
 source venv/bin/activate
-python camera_stream.py
+python -m src.main
 ```
 
-Optional arguments:
+This starts the camera and the browser stream. Optional arguments:
 
 | Argument | Default | Description |
 |----------|---------|-------------|
-| `--port` | `8000` | HTTP port |
-| `--width` | `640` | Stream width |
-| `--height` | `480` | Stream height |
-| `--fps` | `30` | Frames per second |
-| `--host` | `0.0.0.0` | Address to listen on |
+| `--width` | `640` | Camera frame width |
+| `--height` | `480` | Camera frame height |
+| `--fps` | `30` | Camera frames per second |
+| `--port` | `8000` | Stream HTTP port |
+| `--stream-fps` | `15` | Stream frames per second |
+| `--host` | `0.0.0.0` | Stream address |
+| `--no-stream` | – | Run without the browser stream |
 
-Example: `python camera_stream.py --port 8080 --fps 15`
+Example: `python -m src.main --port 8080 --stream-fps 10`
 
-Stop the stream with `Ctrl+C`.
+Stop the application with `Ctrl+C`. The camera is released on shutdown.
 
 ### 4. Open the stream in a browser
 
@@ -57,3 +63,15 @@ http://<pi-ip>:<port>
 ```
 
 For example `http://192.168.1.14:8000`. The raw MJPEG stream is available at `http://<pi-ip>:<port>/stream.mjpg`.
+
+### Project structure
+
+```
+src/
+├── main.py                 # entry point, builds and runs the application
+├── core/core.py            # lifecycle: start/stop of all components, Ctrl+C handling
+├── core/frame_buffer.py    # FrameBuffer: thread-safe sharing of the latest frame + metadata
+├── hardware/camera.py      # Camera: Picamera2 setup, publishes frames to FrameBuffer
+├── vision/stream_server.py # MJPEG stream of camera frames (Flask)
+└── control/                # PID control (planned)
+```
