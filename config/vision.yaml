@@ -4,6 +4,15 @@
 
 active_profile: pink
 
+# Plate calibration (pixels in the camera image, 640x480).
+# Measure center and radius on a camera snapshot; see docs/SOFTWARE.md.
+plate:
+  center_px: [320, 240]
+  radius_px: 400
+  diameter_mm: 100
+  mirror_x: true
+  rotation_deg: 0
+
 detection:
   min_area: 300
   max_area: 120000

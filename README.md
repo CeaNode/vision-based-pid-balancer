@@ -74,6 +74,7 @@ Ball color and detection parameters are set in `config/vision.yaml` (no code cha
 - `active_profile` – color profile used for detection (e.g. `pink`, `orange`, `green`)
 - `profiles.<name>.hsv_ranges` – one or more HSV ranges (`lower` / `upper` as `[H, S, V]`, H 0–179, S and V 0–255); colors near red need two ranges
 - `detection.min_area` / `detection.max_area` – accepted ball contour area in pixels
+- `plate` – plate calibration (center and radius in pixels, diameter in mm); the ball position is converted to millimeters relative to the plate center, see [docs/SOFTWARE.md](docs/SOFTWARE.md)
 
 The config is validated on load and errors point to the wrong entry.
 
@@ -97,6 +98,7 @@ src/
 ├── vision/ball_detector.py # BallDetector: HSV thresholding, contours, ball center
 ├── vision/vision_config.py # loading and validation of config/vision.yaml
 ├── vision/vision_processor.py # runs BallDetector on every frame, publishes ball position
+├── vision/plate_calibration.py # pixel -> plate coordinates (mm) conversion
 ├── vision/overlay.py       # draws ball marker and position panel on a frame copy
 └── control/                # PID control (planned)
 ```
