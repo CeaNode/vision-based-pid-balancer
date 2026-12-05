@@ -1,9 +1,12 @@
+from __future__ import annotations
+
 import logging
 import threading
 import time
-from typing import Optional, Tuple
+from typing import TYPE_CHECKING, Optional, Tuple
 
-from picamera2 import Picamera2
+if TYPE_CHECKING:
+    from picamera2 import Picamera2
 
 from src.core.frame_buffer import BufferClosedError, Frame, FrameBuffer
 
@@ -36,6 +39,8 @@ class Camera:
     def start(self) -> None:
         if self._running.is_set():
             return
+
+        from picamera2 import Picamera2
 
         self._picam = Picamera2()
         try:

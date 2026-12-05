@@ -100,3 +100,14 @@ src/
 ├── vision/overlay.py       # draws ball marker and position panel on a frame copy
 └── control/                # PID control (planned)
 ```
+
+## Running tests
+
+Install development dependencies and run the unit tests:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+Unit tests run without any hardware. Hardware test scripts are kept separately and are not part of `pytest`.
