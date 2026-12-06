@@ -81,3 +81,4 @@ class BallOverlay:
 
     def __call__(self, frame: Frame) -> np.ndarray:
         return draw_ball_overlay(frame.image, self.ball_buffer.latest(), self.calibration)
+

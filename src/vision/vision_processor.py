@@ -131,3 +131,4 @@ class VisionProcessor:
                 self.ball_buffer.put(measurement)
             except BufferClosedError:
                 break
+

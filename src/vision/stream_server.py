@@ -191,3 +191,4 @@ class StreamServer:
                 )
                 self._jpeg_frame_id = frame.frame_id
             return self._jpeg
+
