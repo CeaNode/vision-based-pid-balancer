@@ -5,7 +5,7 @@ import math
 import sys
 import time
 
-from src.config.loader import load_servo_config
+from src.config.loader import DEFAULT_SERVO_CONFIG_PATH, ConfigError, load_servo_config
 from src.hardware.servo_controller import ServoController
 
 logger = logging.getLogger("servo_circle")
@@ -29,6 +29,20 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def log_config(config, path) -> None:
+    logger.info("Servo config: %s", path or DEFAULT_SERVO_CONFIG_PATH)
+    for servo in config.servos:
+        logger.info(
+            "  %s: channel %d, neutral %.1f, direction %+d, angles %.1f-%.1f",
+            servo.name,
+            servo.channel,
+            servo.neutral_deg,
+            servo.direction,
+            servo.min_angle_deg,
+            servo.max_angle_deg,
+        )
+
+
 def safe_amplitude(config, requested: float) -> float:
     limit = min(min(servo.max_offset_deg, -servo.min_offset_deg) for servo in config.servos)
     amplitude = min(abs(requested), limit)
@@ -50,7 +64,12 @@ def wait_for_neutral(controller: ServoController, timeout: float) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    config = load_servo_config(args.config)
+    try:
+        config = load_servo_config(args.config)
+    except ConfigError as error:
+        logger.error("Invalid servo configuration, no servo was moved: %s", error)
+        return 2
+    log_config(config, args.config)
     speed = min(args.speed, config.max_speed_deg_s)
     config = dataclasses.replace(config, max_speed_deg_s=speed)
     amplitude = safe_amplitude(config, args.amplitude)
