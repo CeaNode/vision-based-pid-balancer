@@ -8,8 +8,8 @@
 plate_center_height_mm: 73.435
 
 limits:
-  max_roll_deg: 12
-  max_pitch_deg: 12
+  max_roll_deg: 16
+  max_pitch_deg: 16
 
 servos:
   - name: servo_0
@@ -19,22 +19,22 @@ servos:
     arm_length_mm: 20.0
     rod_length_mm: 73.5
     plate_point_mm: [57.4, 0.0, 0.0]
-    angle_limits_deg: [-35, 35]
+    angle_limits_deg: [-40, 40]
 
   - name: servo_1
     channel: 1
-    pivot_mm: [-20.25, 35.074, 0.0]
-    arm_direction_deg: 120
-    arm_length_mm: 20.0
-    rod_length_mm: 73.5
-    plate_point_mm: [-28.7, 49.71, 0.0]
-    angle_limits_deg: [-35, 35]
-
-  - name: servo_2
-    channel: 2
     pivot_mm: [-20.25, -35.074, 0.0]
     arm_direction_deg: 240
     arm_length_mm: 20.0
     rod_length_mm: 73.5
     plate_point_mm: [-28.7, -49.71, 0.0]
-    angle_limits_deg: [-35, 35]
+    angle_limits_deg: [-40, 40]
+
+  - name: servo_2
+    channel: 2
+    pivot_mm: [-20.25, 35.074, 0.0]
+    arm_direction_deg: 120
+    arm_length_mm: 20.0
+    rod_length_mm: 73.5
+    plate_point_mm: [-28.7, 49.71, 0.0]
+    angle_limits_deg: [-40, 40]
