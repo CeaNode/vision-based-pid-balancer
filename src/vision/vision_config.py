@@ -4,6 +4,8 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 import yaml
 
+from src.vision.plate_calibration import PlateCalibration
+
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "vision.yaml"
 
 HSV_LIMITS = (179, 255, 255)
@@ -31,6 +33,7 @@ class VisionConfig:
     blur_kernel: int
     morph_kernel: int
     available_profiles: Tuple[str, ...]
+    plate: PlateCalibration
 
 
 DETECTION_DEFAULTS = {
@@ -75,11 +78,13 @@ def parse_vision_config(data: Any, profile: Optional[str] = None) -> VisionConfi
 
     hsv_ranges = _parse_profile(profiles[name], f"profiles.{name}")
     detection = _parse_detection(root.get("detection", {}))
+    plate = _parse_plate(root.get("plate"))
 
     return VisionConfig(
         profile=name,
         hsv_ranges=hsv_ranges,
         available_profiles=tuple(profiles),
+        plate=plate,
         **detection,
     )
 
@@ -145,6 +150,51 @@ def _parse_detection(data: Any) -> Dict[str, Any]:
         "blur_kernel": values["blur_kernel"],
         "morph_kernel": values["morph_kernel"],
     }
+
+
+PLATE_KEYS = {"center_px", "radius_px", "diameter_mm", "mirror_x", "rotation_deg"}
+
+
+def _parse_plate(data: Any) -> PlateCalibration:
+    if data is None:
+        raise ConfigError("missing 'plate' section (center_px, radius_px, diameter_mm)")
+    plate = _require_mapping(data, "plate")
+    unknown = set(plate) - PLATE_KEYS
+    if unknown:
+        raise ConfigError(f"plate: unknown keys: {', '.join(sorted(unknown))}")
+
+    center = plate.get("center_px")
+    if (
+        not isinstance(center, list)
+        or len(center) != 2
+        or not all(_is_number(v) and v >= 0 for v in center)
+    ):
+        raise ConfigError("plate.center_px must be a list of 2 non-negative numbers [x, y]")
+
+    for key in ("radius_px", "diameter_mm"):
+        value = plate.get(key)
+        if not _is_number(value) or value <= 0:
+            raise ConfigError(f"plate.{key} must be a positive number, got {value!r}")
+
+    mirror_x = plate.get("mirror_x", True)
+    if not isinstance(mirror_x, bool):
+        raise ConfigError(f"plate.mirror_x must be true or false, got {mirror_x!r}")
+
+    rotation = plate.get("rotation_deg", 0)
+    if not _is_number(rotation) or not -360 <= rotation <= 360:
+        raise ConfigError(f"plate.rotation_deg must be a number between -360 and 360, got {rotation!r}")
+
+    return PlateCalibration(
+        center_px=(float(center[0]), float(center[1])),
+        radius_px=float(plate["radius_px"]),
+        diameter_mm=float(plate["diameter_mm"]),
+        mirror_x=mirror_x,
+        rotation_deg=float(rotation),
+    )
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def _require_mapping(value: Any, where: str) -> Dict[str, Any]:

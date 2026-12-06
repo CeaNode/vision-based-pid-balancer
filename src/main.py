@@ -7,6 +7,7 @@ from src.hardware.camera import Camera
 from src.vision.ball_detector import BallDetector
 from src.vision.overlay import BallOverlay
 from src.vision.stream_server import StreamServer
+from src.vision.vision_config import load_vision_config
 from src.vision.vision_processor import BallBuffer, VisionProcessor
 
 
@@ -32,16 +33,17 @@ def main() -> None:
 
     frame_buffer = FrameBuffer()
     ball_buffer = BallBuffer()
-    detector = BallDetector.from_file(args.vision_config, args.profile)
+    vision_config = load_vision_config(args.vision_config, args.profile)
+    detector = BallDetector.from_config(vision_config)
 
     core = Core()
     core.add(frame_buffer)
     core.add(ball_buffer)
     core.add(Camera(frame_buffer, width=args.width, height=args.height, fps=args.fps))
-    core.add(VisionProcessor(frame_buffer, ball_buffer, detector))
+    core.add(VisionProcessor(frame_buffer, ball_buffer, detector, vision_config.plate))
 
     if not args.no_stream:
-        overlay = None if args.no_overlay else BallOverlay(ball_buffer)
+        overlay = None if args.no_overlay else BallOverlay(ball_buffer, vision_config.plate)
         core.add(StreamServer(frame_buffer, host=args.host, port=args.port, fps=args.stream_fps, overlay=overlay))
 
     core.run()
