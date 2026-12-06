@@ -118,3 +118,62 @@ Unknown keys are rejected, so typos do not go unnoticed. Use
 Manual test and calibration: `python -m scripts.test_servos` (commands
 `K OFFSET`, `a OFFSET`, `n`, `w`, `p`, `q`). Run the main program without
 servos with `python -m src.main --no-servos`.
+
+## Inverse kinematics (`src/kinematics/`)
+
+Converts the desired plate tilt into the angles of the three servos. The
+module does not touch hardware or threads and keeps no state, so it can be
+tested on any computer (`pytest tests/unit/test_kinematics.py`).
+
+```python
+from src.kinematics.inverse_kinematics import PlateKinematics
+from src.kinematics.kinematics_config import load_kinematics_config
+
+kinematics = PlateKinematics(load_kinematics_config())
+result = kinematics.solve_limited(roll_deg=3.0, pitch_deg=-2.0)
+result.angles_deg   # (servo_0, servo_1, servo_2)
+```
+
+### Conventions
+
+| Value | Meaning |
+|-------|---------|
+| Frame | same as the ball position: x right, y forward (seen from above), z up; origin under the plate center, `z = 0` at the servo shafts |
+| `roll_deg` | positive roll lifts the **+X** edge of the plate |
+| `pitch_deg` | positive pitch lifts the **+Y** edge of the plate |
+| Servo angle | crank angle from horizontal; `0` = crank horizontal along `arm_direction_deg`, positive = crank tip up |
+
+Servo angles are mechanism angles, not PWM values. Mapping them to pulse
+widths (offsets, direction of each servo) belongs to servo calibration.
+
+### Geometry (`config/kinematics.yaml`)
+
+Each servo has its own entry, so mechanical asymmetries can be entered
+directly:
+
+| Key | Meaning |
+|-----|---------|
+| `pivot_mm` | position of the servo shaft axis |
+| `arm_direction_deg` | horizontal direction of the crank at angle 0 |
+| `arm_length_mm` | crank length (shaft → hinge) |
+| `rod_length_mm` | rod length (hinge → ball joint center) |
+| `plate_point_mm` | ball joint center in the plate frame (relative to the plate center) |
+| `angle_limits_deg` | allowed servo angle range `[min, max]` |
+
+`plate_center_height_mm` is the plate center height at zero tilt and
+`limits` sets the allowed roll and pitch. The config is validated on load;
+errors name the wrong key, e.g. `servos[1].pivot_mm must be [x, y, z] in mm`.
+The geometry must reach zero tilt within the servo limits. The neutral angles
+are available as `kinematics.neutral_angles_deg`.
+
+The current values come from the CAD model; measure the real robot and update
+them.
+
+### Out-of-range requests
+
+- `solve(roll, pitch)` is strict: a tilt beyond `limits`, a servo angle beyond
+  `angle_limits_deg` or an unreachable position raises `UnreachableTiltError`.
+- `solve_limited(roll, pitch)` is meant for the controller: roll and pitch are
+  first clamped to `limits`; if a servo still cannot reach its angle, the tilt
+  is scaled down in the same direction to the largest reachable value. The
+  result has `limited = True` and contains the tilt that was actually applied.
