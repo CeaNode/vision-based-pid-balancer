@@ -1,3 +1,14 @@
+# Vision-Based PID Ball Balancer
+
+![Tests](https://github.com/CeaNode/vision-based-pid-balancer/actions/workflows/tests.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.x-blue)
+![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-green)
+![Platform](https://img.shields.io/badge/Platform-Raspberry%20Pi-red)
+
+A ball balancing system that uses computer vision and PID control to keep a rolling ball at a desired position on a movable plate. A camera tracks the ball, while servo motors tilt the plate to keep it balanced.
+
+Developed as an academic project at Poznan University of Technology, using a Raspberry Pi 4 Model B, MG90S micro servo motors, Python and OpenCV.
+
 ## Camera streaming
 
 Live preview of the Raspberry Pi camera in a web browser on the local network.
@@ -74,6 +85,7 @@ Ball color and detection parameters are set in `config/vision.yaml` (no code cha
 - `active_profile` – color profile used for detection (e.g. `pink`, `orange`, `green`)
 - `profiles.<name>.hsv_ranges` – one or more HSV ranges (`lower` / `upper` as `[H, S, V]`, H 0–179, S and V 0–255); colors near red need two ranges
 - `detection.min_area` / `detection.max_area` – accepted ball contour area in pixels
+- `plate` – plate calibration (center and radius in pixels, diameter in mm); the ball position is converted to millimeters relative to the plate center, see [docs/SOFTWARE.md](docs/SOFTWARE.md)
 
 The config is validated on load and errors point to the wrong entry.
 
@@ -97,6 +109,7 @@ src/
 ├── vision/ball_detector.py # BallDetector: HSV thresholding, contours, ball center
 ├── vision/vision_config.py # loading and validation of config/vision.yaml
 ├── vision/vision_processor.py # runs BallDetector on every frame, publishes ball position
+├── vision/plate_calibration.py # pixel -> plate coordinates (mm) conversion
 ├── vision/overlay.py       # draws ball marker and position panel on a frame copy
 └── control/                # PID control (planned)
 ```
