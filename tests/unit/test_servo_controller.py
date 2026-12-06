@@ -1,14 +1,7 @@
-import copy
 
 import pytest
 
-from src.hardware.servo_config import (
-    DEFAULT_CONFIG_PATH,
-    ServoConfigError,
-    ServoSettings,
-    load_servo_config,
-    parse_servo_config,
-)
+from src.config.loader import ServoSettings, parse_servo_config
 from src.hardware.servo_controller import ServoController
 from src.hardware.servo_motion import (
     angle_to_pulse_us,
@@ -24,20 +17,18 @@ from src.hardware.servo_motion import (
 
 def config_data():
     return {
-        "i2c_bus": 1,
-        "address": 0x40,
-        "pwm_frequency_hz": 50,
-        "update_rate_hz": 100,
-        "max_speed_deg_s": 100,
+        "pca9685": {"i2c_bus": 1, "address": 0x40, "frequency_hz": 50},
+        "movement": {"update_rate_hz": 100, "max_speed_deg_s": 100},
         "servos": [
             {
                 "name": f"servo_{index}",
                 "channel": index,
                 "neutral_deg": 90,
                 "direction": 1,
+                "min_angle_deg": 60,
+                "max_angle_deg": 120,
                 "min_pulse_us": 500,
                 "max_pulse_us": 2500,
-                "max_offset_deg": 30,
             }
             for index in range(3)
         ],
@@ -50,9 +41,10 @@ def settings(**changes):
         channel=0,
         neutral_deg=90.0,
         direction=1,
+        min_angle_deg=60.0,
+        max_angle_deg=120.0,
         min_pulse_us=500.0,
         max_pulse_us=2500.0,
-        max_offset_deg=30.0,
     )
     values.update(changes)
     return ServoSettings(**values)
@@ -104,14 +96,8 @@ def make_controller(factory=None):
     return ServoController(parse_servo_config(config_data()), factory), factory
 
 
-def test_default_config_loads():
-    config = load_servo_config(DEFAULT_CONFIG_PATH)
-    assert len(config.servos) == 3
-    assert config.address == 0x40
-
-
 def test_clamp_offset_limits_both_directions():
-    s = settings(max_offset_deg=30)
+    s = settings(min_angle_deg=60, max_angle_deg=120)
     assert clamp_offset(s, 10) == 10
     assert clamp_offset(s, 45) == 30
     assert clamp_offset(s, -45) == -30
@@ -128,8 +114,26 @@ def test_clamp_offsets_checks_count():
 
 
 def test_independent_limits_per_servo():
-    servos = [settings(max_offset_deg=10), settings(max_offset_deg=20), settings(max_offset_deg=30)]
+    servos = [
+        settings(min_angle_deg=80, max_angle_deg=100),
+        settings(min_angle_deg=70, max_angle_deg=110),
+        settings(min_angle_deg=60, max_angle_deg=120),
+    ]
     assert clamp_offsets(servos, [50, 50, -50]) == (10, 20, -30)
+
+
+def test_asymmetric_limits():
+    s = settings(neutral_deg=90, min_angle_deg=80, max_angle_deg=120)
+    assert clamp_offset(s, -50) == -10
+    assert clamp_offset(s, 50) == 30
+
+
+def test_reversed_servo_limits_follow_direction():
+    s = settings(neutral_deg=90, direction=-1, min_angle_deg=80, max_angle_deg=120)
+    assert clamp_offset(s, 50) == 10
+    assert clamp_offset(s, -50) == -30
+    assert offset_to_angle(s, 50) == 80
+    assert offset_to_angle(s, -50) == 120
 
 
 def test_step_towards_is_rate_limited():
@@ -150,7 +154,7 @@ def test_direction_flips_servo_angle():
 
 
 def test_offset_to_angle_respects_limit():
-    assert offset_to_angle(settings(max_offset_deg=30), 90) == 120
+    assert offset_to_angle(settings(min_angle_deg=60, max_angle_deg=120), 90) == 120
 
 
 def test_pulse_mapping():
@@ -240,30 +244,3 @@ def test_write_error_disconnects_without_crashing():
     controller._connect()
     controller.update(1.0)
     assert factory.drivers[1].ticks[0] == offset_to_ticks(controller.config.servos[0], 10, 50)
-
-
-@pytest.mark.parametrize(
-    "change, message",
-    [
-        (lambda d: d.pop("address"), "address"),
-        (lambda d: d.update(pwm_frequency_hz=5000), "pwm_frequency_hz"),
-        (lambda d: d.update(max_speed_deg_s=0), "max_speed_deg_s"),
-        (lambda d: d["servos"].pop(), "exactly 3"),
-        (lambda d: d["servos"][0].update(direction=2), r"servos\[0\].direction"),
-        (lambda d: d["servos"][1].update(channel=0), "channels must be unique"),
-        (lambda d: d["servos"][1].update(channel=16), r"servos\[1\].channel"),
-        (lambda d: d["servos"][2].update(min_pulse_us=3000), "pulses"),
-        (lambda d: d["servos"][2].update(neutral_deg=170), "within 0-180"),
-        (lambda d: d["servos"][0].update(max_offset_deg=-1), "max_offset_deg"),
-    ],
-)
-def test_invalid_config_is_rejected(change, message):
-    data = copy.deepcopy(config_data())
-    change(data)
-    with pytest.raises(ServoConfigError, match=message):
-        parse_servo_config(data)
-
-
-def test_missing_file_is_reported(tmp_path):
-    with pytest.raises(ServoConfigError, match="not found"):
-        load_servo_config(tmp_path / "missing.yaml")

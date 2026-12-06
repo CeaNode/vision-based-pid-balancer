@@ -1,0 +1,47 @@
+# Servo controller configuration.
+# Target positions in the code are offsets from neutral in degrees:
+# 0 = neutral (crank horizontal), positive = crank tip up.
+
+pca9685:
+  i2c_bus: 1            # optional, default 1
+  address: 0x40
+  frequency_hz: 50
+
+movement:               # optional section
+  update_rate_hz: 100   # default 50
+  max_speed_deg_s: 300  # default 200
+
+# Per servo:
+#   neutral_deg    servo angle (0-180) at which the crank is horizontal
+#   direction      1 or -1, use -1 if positive offsets move the crank down
+#   min_angle_deg  lowest allowed servo angle (mechanical limit)
+#   max_angle_deg  highest allowed servo angle (mechanical limit)
+#   min_pulse_us   pulse width for servo angle 0
+#   max_pulse_us   pulse width for servo angle 180
+servos:
+  - name: servo_0
+    channel: 0
+    neutral_deg: 90
+    direction: 1
+    min_angle_deg: 55
+    max_angle_deg: 125
+    min_pulse_us: 732
+    max_pulse_us: 2930
+
+  - name: servo_1
+    channel: 1
+    neutral_deg: 90
+    direction: 1
+    min_angle_deg: 55
+    max_angle_deg: 125
+    min_pulse_us: 732
+    max_pulse_us: 2930
+
+  - name: servo_2
+    channel: 2
+    neutral_deg: 90
+    direction: 1
+    min_angle_deg: 55
+    max_angle_deg: 125
+    min_pulse_us: 732
+    max_pulse_us: 2930

@@ -78,7 +78,7 @@ servos.center()
 ```
 
 - Targets are offsets from neutral: `0` = crank horizontal, positive = crank tip up.
-- Targets are clamped to `max_offset_deg` of each servo and returned clamped.
+- Targets are clamped to the servo angle limits (`min_angle_deg`, `max_angle_deg`) and returned clamped.
 - The thread moves the servos towards the targets at most `max_speed_deg_s`,
   `update_rate_hz` times per second.
 - If the PCA9685 is missing or an I2C write fails, the error is logged and
@@ -86,15 +86,34 @@ servos.center()
 - On stop (Ctrl+C, error or normal exit) the servos move to neutral and the
   PWM output is turned off.
 
-Settings are in `config/servos.yaml`, separately for each servo:
+## Servo configuration (`config/servo.yaml`)
+
+The servo settings are loaded and validated by `src/config/loader.py` before
+any hardware is touched (`Core.add_servo_controller()`); an invalid file stops
+the program with a message naming the wrong key, e.g.
+`config/servo.yaml: servos[1].neutral_deg 130 must be within min_angle_deg 55 and max_angle_deg 125`.
+
+| Key | Required | Meaning |
+|-----|----------|---------|
+| `pca9685.address` | yes | I2C address (usually `0x40`) |
+| `pca9685.frequency_hz` | yes | PWM frequency, 24-1526 Hz (servos: 50) |
+| `pca9685.i2c_bus` | no (1) | I2C bus number |
+| `movement.update_rate_hz` | no (50) | how often the servo positions are updated |
+| `movement.max_speed_deg_s` | no (200) | maximum position change rate |
+
+Each of the three servos:
 
 | Key | Meaning |
 |-----|---------|
-| `channel` | PCA9685 output (0-15) |
+| `channel` | PCA9685 output (0-15), no duplicates |
 | `neutral_deg` | servo angle (0-180) at which the crank is horizontal |
 | `direction` | `1` or `-1`, use `-1` if positive offsets move the crank down |
-| `min_pulse_us`, `max_pulse_us` | pulse width for servo angle 0 and 180 |
-| `max_offset_deg` | allowed movement from neutral in each direction |
+| `min_angle_deg`, `max_angle_deg` | allowed servo angle range; `neutral_deg` must be inside |
+| `min_pulse_us`, `max_pulse_us` | pulse width for servo angle 0 and 180 (100-3000 us) |
+| `name` | optional, default `servo_N` |
+
+Unknown keys are rejected, so typos do not go unnoticed. Use
+`python -m src.main --servo-config path/to/file.yaml` to try another file.
 
 Manual test and calibration: `python -m scripts.test_servos` (commands
 `K OFFSET`, `a OFFSET`, `n`, `w`, `p`, `q`). Run the main program without

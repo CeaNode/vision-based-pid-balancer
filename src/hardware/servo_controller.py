@@ -3,7 +3,7 @@ import threading
 import time
 from typing import Callable, List, Optional, Protocol, Sequence, Tuple
 
-from src.hardware.servo_config import ServoControllerConfig
+from src.config.loader import ServoControllerConfig
 from src.hardware.servo_motion import clamp_offset, clamp_offsets, offset_to_ticks, step_all
 
 logger = logging.getLogger(__name__)

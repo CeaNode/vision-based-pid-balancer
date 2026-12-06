@@ -5,7 +5,7 @@ import math
 import sys
 import time
 
-from src.hardware.servo_config import load_servo_config
+from src.config.loader import load_servo_config
 from src.hardware.servo_controller import ServoController
 
 logger = logging.getLogger("servo_circle")
@@ -20,7 +20,7 @@ UPDATE_RATE = 50.0
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Tilt the plate in a circular motion")
-    parser.add_argument("--config", default=None, help="servo config file (default: config/servos.yaml)")
+    parser.add_argument("--config", default=None, help="servo config file (default: config/servo.yaml)")
     parser.add_argument("--amplitude", type=float, default=DEFAULT_AMPLITUDE, help=f"degrees from neutral (default: {DEFAULT_AMPLITUDE})")
     parser.add_argument("--speed", type=float, default=DEFAULT_SPEED, help=f"max speed in deg/s (default: {DEFAULT_SPEED})")
     parser.add_argument("--period", type=float, default=DEFAULT_PERIOD, help=f"seconds per turn (default: {DEFAULT_PERIOD})")
@@ -30,10 +30,10 @@ def parse_args() -> argparse.Namespace:
 
 
 def safe_amplitude(config, requested: float) -> float:
-    limit = min(servo.max_offset_deg for servo in config.servos)
+    limit = min(min(servo.max_offset_deg, -servo.min_offset_deg) for servo in config.servos)
     amplitude = min(abs(requested), limit)
     if amplitude < abs(requested):
-        logger.warning("Amplitude %.1f limited to %.1f deg (max_offset_deg)", requested, amplitude)
+        logger.warning("Amplitude %.1f limited to %.1f deg (servo angle limits)", requested, amplitude)
     return amplitude
 
 
