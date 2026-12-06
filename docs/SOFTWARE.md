@@ -65,3 +65,37 @@ How to calibrate:
    If it decreases, change `mirror_x`.
 5. Set `rotation_deg` so that the `x` axis points in the chosen robot
    direction (e.g. towards servo 0).
+
+## Servo controller (`src/hardware/servo_controller.py`)
+
+`ServoController` owns the PCA9685 (I2C) and runs in its own thread. Other
+components only set targets:
+
+```python
+servos.set_targets([10.0, -5.0, 0.0])   # offsets from neutral, degrees
+servos.set_target(1, 8.0)
+servos.center()
+```
+
+- Targets are offsets from neutral: `0` = crank horizontal, positive = crank tip up.
+- Targets are clamped to `max_offset_deg` of each servo and returned clamped.
+- The thread moves the servos towards the targets at most `max_speed_deg_s`,
+  `update_rate_hz` times per second.
+- If the PCA9685 is missing or an I2C write fails, the error is logged and
+  the controller retries every 2 s; the rest of the application keeps running.
+- On stop (Ctrl+C, error or normal exit) the servos move to neutral and the
+  PWM output is turned off.
+
+Settings are in `config/servos.yaml`, separately for each servo:
+
+| Key | Meaning |
+|-----|---------|
+| `channel` | PCA9685 output (0-15) |
+| `neutral_deg` | servo angle (0-180) at which the crank is horizontal |
+| `direction` | `1` or `-1`, use `-1` if positive offsets move the crank down |
+| `min_pulse_us`, `max_pulse_us` | pulse width for servo angle 0 and 180 |
+| `max_offset_deg` | allowed movement from neutral in each direction |
+
+Manual test and calibration: `python -m scripts.test_servos` (commands
+`K OFFSET`, `a OFFSET`, `n`, `w`, `p`, `q`). Run the main program without
+servos with `python -m src.main --no-servos`.
