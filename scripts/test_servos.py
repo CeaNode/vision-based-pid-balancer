@@ -3,7 +3,7 @@ import logging
 import math
 import time
 
-from src.hardware.servo_config import load_servo_config
+from src.config.loader import load_servo_config
 from src.hardware.servo_controller import ServoController
 
 HELP = """Commands:
@@ -26,7 +26,7 @@ def wave(controller: ServoController, amplitude: float) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Manual servo test")
-    parser.add_argument("--config", default=None, help="servo config file (default: config/servos.yaml)")
+    parser.add_argument("--config", default=None, help="servo config file (default: config/servo.yaml)")
     parser.add_argument("--amplitude", type=float, default=20.0, help="wave demo amplitude in degrees")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")

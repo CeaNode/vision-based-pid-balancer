@@ -1,7 +1,11 @@
 import logging
 import signal
 import threading
-from typing import List, Protocol
+from pathlib import Path
+from typing import List, Optional, Protocol, Union
+
+from src.config.loader import load_servo_config
+from src.hardware.servo_controller import ServoController
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +27,18 @@ class Core:
     def add(self, component: Component) -> "Core":
         self._components.append(component)
         return self
+
+    def add_servo_controller(self, config_path: Optional[Union[str, Path]] = None) -> ServoController:
+        config = load_servo_config(config_path)
+        logger.info(
+            "Servo config loaded: %d servos, PCA9685 at 0x%02X, %.0f Hz",
+            len(config.servos),
+            config.address,
+            config.pwm_frequency_hz,
+        )
+        controller = ServoController(config)
+        self.add(controller)
+        return controller
 
     def run(self) -> None:
         self._install_signal_handlers()

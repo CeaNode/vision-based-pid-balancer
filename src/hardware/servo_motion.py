@@ -1,7 +1,7 @@
 import math
 from typing import Sequence, Tuple
 
-from src.hardware.servo_config import ServoSettings
+from src.config.loader import ServoSettings
 
 PCA9685_RESOLUTION = 4096
 
@@ -9,7 +9,7 @@ PCA9685_RESOLUTION = 4096
 def clamp_offset(settings: ServoSettings, offset_deg: float) -> float:
     if not math.isfinite(offset_deg):
         raise ValueError(f"{settings.name}: target must be finite, got {offset_deg}")
-    return max(-settings.max_offset_deg, min(settings.max_offset_deg, offset_deg))
+    return max(settings.min_offset_deg, min(settings.max_offset_deg, offset_deg))
 
 
 def clamp_offsets(servos: Sequence[ServoSettings], offsets: Sequence[float]) -> Tuple[float, ...]:
