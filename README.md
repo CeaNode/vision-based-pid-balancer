@@ -1,3 +1,14 @@
+# Vision-Based PID Ball Balancer
+
+![Tests](https://github.com/CeaNode/vision-based-pid-balancer/actions/workflows/tests.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.x-blue)
+![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-green)
+![Platform](https://img.shields.io/badge/Platform-Raspberry%20Pi-red)
+
+A ball balancing system that uses computer vision and PID control to keep a rolling ball at a desired position on a movable plate. A camera tracks the ball, while servo motors tilt the plate to keep it balanced.
+
+Developed as an academic project at Poznan University of Technology, using a Raspberry Pi 4 Model B, MG90S micro servo motors, Python and OpenCV.
+
 ## Camera streaming
 
 Live preview of the Raspberry Pi camera in a web browser on the local network.
