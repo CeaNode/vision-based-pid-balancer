@@ -22,26 +22,26 @@ servos:
   - name: servo_0
     channel: 0
     neutral_deg: 90
-    direction: 1
-    min_angle_deg: 55
-    max_angle_deg: 125
+    direction: -1
+    min_angle_deg: 50
+    max_angle_deg: 130
     min_pulse_us: 732
     max_pulse_us: 2930
 
   - name: servo_1
     channel: 1
     neutral_deg: 90
-    direction: 1
-    min_angle_deg: 55
-    max_angle_deg: 125
+    direction: -1
+    min_angle_deg: 50
+    max_angle_deg: 130
     min_pulse_us: 732
     max_pulse_us: 2930
 
   - name: servo_2
     channel: 2
     neutral_deg: 90
-    direction: 1
-    min_angle_deg: 55
-    max_angle_deg: 125
+    direction: -1
+    min_angle_deg: 50
+    max_angle_deg: 130
     min_pulse_us: 732
     max_pulse_us: 2930
