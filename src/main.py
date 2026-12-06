@@ -10,7 +10,6 @@ from src.vision.stream_server import StreamServer
 from src.vision.vision_config import load_vision_config
 from src.vision.vision_processor import BallBuffer, VisionProcessor
 
-
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Ball balancer")
     parser.add_argument("--width", type=int, default=640, help="camera frame width (default: 640)")
@@ -24,7 +23,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--profile", default=None, help="ball color profile (default: active_profile from config)")
     parser.add_argument("--no-overlay", action="store_true", help="stream the raw camera image without detection overlay")
     return parser.parse_args()
-
 
 def main() -> None:
     args = parse_args()
@@ -44,10 +42,18 @@ def main() -> None:
 
     if not args.no_stream:
         overlay = None if args.no_overlay else BallOverlay(ball_buffer, vision_config.plate)
-        core.add(StreamServer(frame_buffer, host=args.host, port=args.port, fps=args.stream_fps, overlay=overlay))
+        core.add(
+            StreamServer(
+                frame_buffer,
+                host=args.host,
+                port=args.port,
+                fps=args.stream_fps,
+                overlay=overlay,
+                ball_info=ball_buffer.latest_info,
+            )
+        )
 
     core.run()
-
 
 if __name__ == "__main__":
     main()

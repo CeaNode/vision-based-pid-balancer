@@ -31,6 +31,7 @@ class BallMeasurement:
     y_mm: Optional[float] = None
     x_norm: Optional[float] = None
     y_norm: Optional[float] = None
+    distance_mm: Optional[float] = None
 
     @property
     def detected(self) -> bool:
@@ -40,9 +41,27 @@ class BallMeasurement:
     def on_plate(self) -> bool:
         return self.status == BallStatus.ON_PLATE
 
+    def to_dict(self) -> dict:
+        return {
+            "frame_id": self.frame_id,
+            "timestamp": self.timestamp,
+            "status": self.status.value,
+            "x_px": self.x_px,
+            "y_px": self.y_px,
+            "x_mm": self.x_mm,
+            "y_mm": self.y_mm,
+            "distance_mm": self.distance_mm,
+        }
+
 
 class BallBuffer(LatestBuffer[BallMeasurement]):
     name = "ball buffer"
+
+    def latest_info(self) -> dict:
+        measurement = self.latest()
+        if measurement is None:
+            return {"status": BallStatus.NOT_DETECTED.value}
+        return measurement.to_dict()
 
 
 class VisionProcessor:
@@ -90,11 +109,11 @@ class VisionProcessor:
             y_mm=position.y_mm,
             x_norm=position.x_norm,
             y_norm=position.y_norm,
+            distance_mm=position.distance_mm,
         )
 
     def _loop(self) -> None:
         last_frame_id = 0
-        last_status = None
         while self._running.is_set():
             frame = self.frame_buffer.wait_for_next_frame(last_frame_id, timeout=1.0)
             if frame is None:
@@ -108,11 +127,8 @@ class VisionProcessor:
                 time.sleep(0.1)
                 continue
 
-            if measurement.status != last_status:
-                logger.info("Ball status: %s", measurement.status.value)
-                last_status = measurement.status
-
             try:
                 self.ball_buffer.put(measurement)
             except BufferClosedError:
                 break
+
