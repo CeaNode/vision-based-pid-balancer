@@ -26,8 +26,55 @@ class FakeController:
         return offset
 
 
+CONFIG_TEXT = """# Servo controller configuration.
+
+pca9685:
+  address: 0x40
+  frequency_hz: 50
+
+movement:
+  update_rate_hz: 100
+  max_speed_deg_s: 300
+
+servos:
+  - name: servo_0
+    channel: 0
+    neutral_deg: 90
+    direction: 1
+    min_angle_deg: 55   # mechanical limit
+    max_angle_deg: 125
+    min_pulse_us: 732
+    max_pulse_us: 2930
+
+  - name: servo_1
+    channel: 1
+    neutral_deg: 90
+    direction: 1
+    min_angle_deg: 55
+    max_angle_deg: 125
+    min_pulse_us: 732
+    max_pulse_us: 2930
+
+  - name: servo_2
+    channel: 2
+    neutral_deg: 90
+    direction: 1
+    min_angle_deg: 55
+    max_angle_deg: 125
+    min_pulse_us: 732
+    max_pulse_us: 2930
+"""
+
+
 def original_text():
-    return DEFAULT_SERVO_CONFIG_PATH.read_text(encoding="utf-8")
+    return CONFIG_TEXT
+
+
+def test_repository_config_is_supported():
+    text = DEFAULT_SERVO_CONFIG_PATH.read_text(encoding="utf-8")
+    config = parse_servo_config(yaml.safe_load(text))
+    values = [{key: getattr(s, key) for key in ("neutral_deg", "direction", "min_angle_deg", "max_angle_deg")} for s in config.servos]
+    assert parse_servo_config(yaml.safe_load(update_servo_yaml(text, values))) == config
 
 
 def make(tmp_path, answers=()):
@@ -99,7 +146,9 @@ def test_set_neutral_direction_and_limits_then_save(tmp_path):
     servo = saved.servos[2]
     assert (servo.neutral_deg, servo.direction, servo.min_angle_deg, servo.max_angle_deg) == (93, -1, 60, 128)
     assert saved.servos[0] == parse_servo_config(yaml.safe_load(original_text())).servos[0]
-    assert "# Servo controller configuration." in path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8")
+    assert "# Servo controller configuration." in text
+    assert "min_angle_deg: 55   # mechanical limit" in text
     assert not calibrator.dirty
 
 
