@@ -9,7 +9,7 @@ pca9685:
 
 movement:               # optional section
   update_rate_hz: 100   # default 50
-  max_speed_deg_s: 300  # default 200
+  max_speed_deg_s: 600  # default 200
 
 # Per servo:
 #   neutral_deg    servo angle (0-180) at which the crank is horizontal
@@ -21,7 +21,7 @@ movement:               # optional section
 servos:
   - name: servo_0
     channel: 0
-    neutral_deg: 90
+    neutral_deg: 85
     direction: -1
     min_angle_deg: 50
     max_angle_deg: 130
@@ -30,7 +30,7 @@ servos:
 
   - name: servo_1
     channel: 1
-    neutral_deg: 90
+    neutral_deg: 83
     direction: -1
     min_angle_deg: 50
     max_angle_deg: 130
@@ -39,7 +39,7 @@ servos:
 
   - name: servo_2
     channel: 2
-    neutral_deg: 90
+    neutral_deg: 88
     direction: -1
     min_angle_deg: 50
     max_angle_deg: 130
